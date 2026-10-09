@@ -1,23 +1,29 @@
 @echo off
 title Push HeatShield to GitHub
 echo ========================================================
-echo Pushing HeatShield to GitHub (Account: trilekhaa)
+echo   PUSH HEATSHIELD TO GITHUB (priyadarshiniramu573-art)
 echo ========================================================
 echo.
-echo Please make sure you created an empty repository named "heatshield" 
-echo at https://github.com/new first!
-echo.
-pause
+echo Committing any latest updates...
+git add -A
+git commit -m "HeatShield climate income protection platform" 2>nul
 
+echo.
+echo Setting branch to main...
 git branch -M main
+
+echo Setting remote repository...
 git remote remove origin 2>nul
-git remote add origin https://github.com/trilekhaa/heatshield.git
+git remote add origin https://github.com/priyadarshiniramu573-art/heatshield.git
+
+echo.
+echo Pushing code to GitHub...
 git push -u origin main
 
 echo.
 echo ========================================================
-echo If you saw "Branch 'main' set up to track remote...",
-echo your repository is now permanently saved on GitHub!
-echo https://github.com/trilekhaa/heatshield
+echo All done! Check your repository at:
+echo https://github.com/priyadarshiniramu573-art/heatshield
 echo ========================================================
+echo.
 pause
