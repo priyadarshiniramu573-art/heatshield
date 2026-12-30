@@ -132,3 +132,90 @@ def init_db():
             is_simulated INTEGER DEFAULT 0
         )
         """)
+
+        # Real Dataset 1: Agricultural Daily Wage Rates (1998-99 to 2013-14)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS agri_wage_rates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            financial_year TEXT UNIQUE NOT NULL,
+            men_ploughing REAL,
+            men_sowing REAL,
+            men_weeding REAL,
+            men_transplanting REAL,
+            men_harvesting REAL,
+            men_winnowing REAL,
+            men_threshing REAL,
+            men_picking REAL,
+            men_herdsman REAL,
+            men_well_digging REAL,
+            men_cane_crushing REAL,
+            men_avg_wage REAL,
+            women_ploughing REAL,
+            women_sowing REAL,
+            women_weeding REAL,
+            women_transplanting REAL,
+            women_harvesting REAL,
+            women_winnowing REAL,
+            women_threshing REAL,
+            women_picking REAL,
+            women_herdsman REAL,
+            women_well_digging REAL,
+            women_cane_crushing REAL,
+            women_avg_wage REAL,
+            children_sowing REAL,
+            children_weeding REAL,
+            children_transplanting REAL,
+            children_harvesting REAL,
+            children_winnowing REAL,
+            children_threshing REAL,
+            children_picking REAL,
+            children_herdsman REAL,
+            children_avg_wage REAL,
+            gender_gap_pct REAL
+        )
+        """)
+
+        # Real Dataset 2: Labour / Workforce Participation Rate per 1,000 persons (1978-2012)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS workforce_participation (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            type TEXT NOT NULL,
+            area TEXT NOT NULL,
+            gender TEXT NOT NULL,
+            y1978 REAL,
+            y1983 REAL,
+            y1988 REAL,
+            y1994 REAL,
+            y2000 REAL,
+            y2005 REAL,
+            y2010 REAL,
+            y2012 REAL,
+            UNIQUE(type, area, gender)
+        )
+        """)
+
+        # Real Dataset 3: State-wise Daily Wage Rates for Artisans/Blacksmith (Feb 2013 - Feb 2014)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS state_artisan_wages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            particulars TEXT NOT NULL,
+            state TEXT UNIQUE NOT NULL,
+            gender TEXT NOT NULL,
+            m_2013_02 REAL,
+            m_2013_03 REAL,
+            m_2013_04 REAL,
+            m_2013_05 REAL,
+            m_2013_06 REAL,
+            m_2013_07 REAL,
+            m_2013_08 REAL,
+            m_2013_09 REAL,
+            m_2013_10 REAL,
+            m_2013_11 REAL,
+            m_2013_12 REAL,
+            m_2014_01 REAL,
+            m_2014_02 REAL,
+            first_wage REAL,
+            latest_wage REAL,
+            growth_pct REAL
+        )
+        """)

@@ -2,12 +2,13 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Map, Zap, FileText, Shield, ChevronRight,
-  Flame, Menu, X, ExternalLink
+  Flame, Menu, X, ExternalLink, Database
 } from 'lucide-react';
 
 const navItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Admin Dashboard' },
   { to: '/workers',   icon: Users,           label: 'Workers Directory' },
+  { to: '/datasets',  icon: Database,        label: 'Datasets & DB' },
   { to: '/map',       icon: Map,             label: 'Climate Risk Map' },
   { to: '/triggers',  icon: Zap,             label: 'Trigger Engine' },
   { to: '/claims',    icon: FileText,        label: 'Claims & Payouts' },

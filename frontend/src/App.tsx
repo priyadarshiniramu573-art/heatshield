@@ -11,6 +11,7 @@ import ClimateRiskMap from './pages/ClimateRiskMap';
 import ParametricTrigger from './pages/ParametricTrigger';
 import Claims from './pages/Claims';
 import FraudMonitoring from './pages/FraudMonitoring';
+import DatasetsAndDB from './pages/DatasetsAndDB';
 
 export default function App() {
   return (
@@ -70,6 +71,14 @@ export default function App() {
           element={
             <Layout>
               <FraudMonitoring />
+            </Layout>
+          }
+        />
+        <Route
+          path="/datasets"
+          element={
+            <Layout>
+              <DatasetsAndDB />
             </Layout>
           }
         />

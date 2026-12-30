@@ -4,91 +4,93 @@ HeatShield is an autonomous, AI-driven parametric climate income protection plat
 
 ---
 
-## 🌟 Key Innovations
+## 🌐 Live Deployment
 
-1. **Zero-Paperwork Parametric Triggers**: No manual claims process. When local climate conditions breach pre-calibrated boundaries (e.g., Heat Index $\ge 41^\circ\text{C}$ for $\ge 3$ hours), financial compensation triggers automatically.
-2. **Four Specialized AI Agents**:
-   - **Worker Verification Agent**: OCR document extraction, identity deduplication, and Aadhaar/e-Shram validation.
-   - **Income Assessment Agent**: Regional benchmark regression modeling daily income by occupation and geographic district.
-   - **Parametric Trigger Engine**: Continuous real-time ingestion from Open-Meteo & IMD with Rothfusz heat index computation.
-   - **Multi-Signal Fraud Detection Agent**: Geofencing checks, spatial cluster detection, and claim velocity rate-limiting.
-3. **Live Climate Event Simulator**: Admin tool to inject extreme climate emergencies (44.5°C Heatwave in Madurai, 85mm Downpour in Chennai, 125km/h Cyclone in coastal areas) and demonstrate the complete pipeline in under 60 seconds.
-4. **Instant Mock UPI Disbursals**: Automated mock UPI transfer generation with real-time balance updates on the worker portal.
+- **Cloud Deployment (Full Stack + Live DB):** Ready for 1-click deployment via [`render.yaml`](render.yaml) on [Render.com](https://render.com) (connects directly to this GitHub repository).
+- **Local Demo (Windows):** Double-click **`start.bat`** to launch Frontend (`http://localhost:5173`), Backend (`http://localhost:8000`), and SQLite 3 (`backend/heatshield.db`).
+
+> **Note:** GitHub stores source code only and cannot execute Python/SQLite backends directly. Use Render (connected to GitHub) for public live access, or `start.bat` for local offline demos.
 
 ---
 
-## 🚀 Live Services & Ports
+## 🌟 Key Innovations
 
-- **Frontend Application**: [http://localhost:5173](http://localhost:5173)
-- **Backend API Server**: [http://localhost:8000](http://localhost:8000)
-- **Interactive Documentation**: [http://localhost:8000/docs](http://localhost:8000/docs)
+1. **Zero-Paperwork Parametric Triggers**: When local climate conditions breach pre-calibrated thresholds (Heat Index >= 41°C, Rainfall >= 50 mm/h, or Wind >= 90 km/h), financial compensation triggers automatically.
+2. **Four Specialized AI Agents**:
+   - **Worker Verification Agent**: OCR document extraction and Aadhaar / e-Shram / MGNREGA validation.
+   - **Income Assessment Agent**: Occupation & district regression enriched with **real Government of India wage benchmarks** from SQLite.
+   - **Parametric Trigger Engine**: Continuous real-time ingestion from Open-Meteo API with Rothfusz heat index computation.
+   - **Multi-Signal Fraud Detection Agent**: Geofencing checks, duplicate claim velocity, and spatial cluster anomaly detection.
+3. **Real Government Datasets + Built-In SQLite Database Explorer (`/datasets`)**:
+   - **Agricultural Daily Wage Rates (1998–99 to 2013–14)** — Men, Women, and Children wages across 11 farm operations with gender wage gap analytics.
+   - **Workforce Participation Rate (1978 to 2012)** — Rural vs Urban & Male vs Female participation trends with live filters.
+   - **State-wise Artisan Wages — Blacksmith (2013–2014)** — 18 Indian states highlighting **Tamil Nadu** (`₹304.81 → ₹408.91/day`, `+34.2%`).
+   - **Live SQLite Database Browser** — Inspect all **8 live database tables**, column schemas, primary keys, row counts, and export any table as CSV right from the browser.
+4. **Live Climate Event Simulator**: Inject extreme events (44.5°C Heatwave in Madurai, 85mm Downpour in Chennai, 125km/h Cyclone in coastal areas) and watch the full 6-step autonomous pipeline execute live.
+5. **Instant Mock UPI Disbursals**: Automated mock UPI payout generation with transaction reference IDs reflected instantly on the worker portal.
 
 ---
 
 ## 🛠️ Technology Stack
 
 | Layer | Technologies |
-|---|---|
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Recharts, React-Leaflet |
-| **Backend** | Python 3.14, Starlette/FastAPI, Uvicorn, Standard Library SQLite3 |
-| **Weather Feed** | Open-Meteo Forecast & Real-Time Observation API (Live Tamil Nadu Stations) |
-| **Mapping** | Leaflet & OpenStreetMap tiles with district risk boundary overlays |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Recharts, React-Leaflet |
+| **Backend** | Python (Starlette / Uvicorn REST API), pure stdlib `sqlite3` & `csv` |
+| **Database** | SQLite 3 (`backend/heatshield.db`) — 8 live tables (5 operational + 3 real govt datasets) |
+| **Live Weather** | Open-Meteo Real-Time API (8 Tamil Nadu districts) |
+| **Mapping** | Leaflet & OpenStreetMap district risk overlays |
 | **Payments** | Automated Mock UPI Transaction Gateway |
+
+---
+
+## 🗄️ SQLite Database Tables (8 Total)
+
+| Table | Purpose |
+| :--- | :--- |
+| `workers` | Registered informal workers, GPS coordinates, daily wages, verification & OCR data |
+| `weather_events` | Recorded live and simulated weather snapshots |
+| `triggers` | Activated parametric hazard triggers |
+| `claims` | Auto-generated and reviewed climate claims with AI fraud scores |
+| `payouts` | Mock UPI disbursement records and transaction references |
+| `agri_wage_rates` | Real dataset: Agricultural Daily Wage Rates (1998–2014) |
+| `workforce_participation` | Real dataset: Workforce Participation Rates (1978–2012) |
+| `state_artisan_wages` | Real dataset: State-wise Artisan/Blacksmith Daily Wages (2013–2014) |
+
+To inspect the database from terminal without extra software:
+```bash
+python backend/view_database.py
+```
 
 ---
 
 ## 🗺️ Application Pages
 
-1. **Landing Page (`/`)**: Hero section, key value propositions, 6-step autonomous flow diagram, and worker onboarding CTA.
-2. **Worker Registration (`/register`)**: Multi-step onboarding with occupation selection, district picker, and interactive OCR simulation.
-3. **Worker Personal Dashboard (`/worker/:id`)**: Real-time localized weather card, guaranteed daily wage status, recent UPI transfers, and claim ledger.
-4. **Platform Command Center (`/dashboard`)**:
-   - High-level KPIs: Workers protected, active triggers, total payouts, fraud alerts.
-   - **Climate Event Simulator**: 3-click emergency injection triggering end-to-end auto-payout flow.
-   - Mini Geospatial Risk Map & Live UPI payment stream.
-   - 14-day Payout Velocity Area Chart & Hazard Breakdown Pie Chart.
-5. **Climate Risk Map (`/map`)**: Full-screen interactive Tamil Nadu map with color-coded risk pins (Safe / Warning / Extreme) and station metrics.
-6. **Parametric Trigger Engine (`/triggers`)**: Visual 6-stage pipeline animation and configurable parametric threshold definitions.
-7. **Claims & Payouts Ledger (`/claims`)**: Searchable, filterable audit log of claims with AI fraud scores and manual override options.
-8. **AI Fraud Monitor (`/fraud`)**: Anomaly scoring heuristics, cluster alerts, and human adjudication queue.
+1. **Login Portal (`/` & `/login`)**: Dual-role authentication (Worker / District Officer) with 1-click demo buttons.
+2. **Admin Dashboard (`/dashboard`)**: KPI stats, payout velocity charts, mini risk map, and **Live Climate Event Simulator**.
+3. **Workers Directory (`/workers`)**: Search, filter, delete, and enroll new workers live into SQLite.
+4. **Datasets & DB Explorer (`/datasets`)**: Interactive charts for all 3 real govt datasets + **Live SQLite Database Browser** & CSV export.
+5. **Climate Risk Map (`/map`)**: Full-screen Tamil Nadu risk map with station markers.
+6. **Parametric Trigger Engine (`/triggers`)**: 6-stage pipeline visualization and rule thresholds.
+7. **Claims & Payouts (`/claims`)**: Searchable ledger with fraud scores and approval controls.
+8. **AI Fraud Monitor (`/fraud`)**: Risk analytics and officer **View Proof** identity card inspection modal.
+9. **Worker Personal Dashboard (`/worker/:id`)**: Local weather risk, verified ID card preview, and UPI payout history.
 
 ---
 
-## ⚡ How to Run
+## ⚡ Quick Start (Local Demo)
 
-### Quick Start (Windows)
-Double-click `start.bat` in the root folder, or run:
-```cmd
-start.bat
-```
+Double-click **`start.bat`** on Windows, or run manually:
 
-### Manual Start
-
-#### 1. Backend Server
 ```bash
+# Backend (Port 8000)
 cd backend
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
-```
 
-#### 2. Frontend Application
-```bash
+# Frontend (Port 5173)
 cd frontend
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
----
-
-## 🧪 Hackathon Demonstration Walkthrough
-
-1. **Open Platform Dashboard**: Go to [http://localhost:5173/dashboard](http://localhost:5173/dashboard).
-2. **Observe Real-Time State**: View pre-seeded Tamil Nadu workers across Chennai, Madurai, Coimbatore, Trichy, Salem, Thanjavur, Tirunelveli, and Vellore.
-3. **Trigger Climate Event**: Under **Live Climate Event Simulator**, select **Madurai** and click **"Simulate 44.5°C Heat"**.
-4. **Watch Real-Time Execution**:
-   - Step 1: Simulated 44.5°C weather event injected.
-   - Step 2: Parametric threshold breached (44.5°C > 41.0°C).
-   - Step 3: Informal workers identified in Madurai perimeter.
-   - Step 4: AI Fraud Detection verifies GPS, history, and syndicate clusters.
-   - Step 5: Automated claims generated.
-   - Step 6: Mock UPI payouts instantly credited to worker accounts.
-5. **Inspect Ledger**: Click **Claims & Payouts** on the sidebar to review the newly created claim and transaction reference.
-6. **Worker View**: Visit [http://localhost:5173/worker/HSW-00002](http://localhost:5173/worker/HSW-00002) to view the worker's personal payout receipt.
+Then open **`http://localhost:5173`** (or **`http://localhost:5173/datasets`** for the real datasets & live database view).
+To update the standalone bundle served on port `8000`, double-click **`rebuild_app.bat`**.

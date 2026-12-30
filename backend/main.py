@@ -14,6 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from database import get_db, init_db
 from seed_data import seed
+from dataset_loader import load_all_datasets, get_dataset_benchmarks
 from services.weather_service import get_all_weather, get_weather, override_simulated, TN_CITIES
 from services.parametric_engine import evaluate_trigger, get_thresholds
 from services.upi_mock_service import initiate_payout
@@ -792,6 +793,291 @@ async def get_map_data(request):
     return JSONResponse({"workers": workers_data, "city_risks": city_risks})
 
 # ==========================================
+# Real Datasets & Live Database Explorer APIs
+# ==========================================
+ALLOWED_DB_TABLES = [
+    "workers",
+    "weather_events",
+    "triggers",
+    "claims",
+    "payouts",
+    "agri_wage_rates",
+    "workforce_participation",
+    "state_artisan_wages",
+]
+
+async def get_datasets_summary(request):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        counts = {}
+        for tbl in ALLOWED_DB_TABLES:
+            try:
+                cursor.execute(f"SELECT COUNT(*) as cnt FROM {tbl}")
+                counts[tbl] = cursor.fetchone()["cnt"]
+            except Exception:
+                counts[tbl] = 0
+
+        benchmarks = get_dataset_benchmarks()
+
+    return JSONResponse({
+        "table_counts": counts,
+        "total_tables": len(ALLOWED_DB_TABLES),
+        "total_records": sum(counts.values()),
+        "benchmarks": benchmarks,
+        "datasets": [
+            {
+                "id": "agri_wage_rates",
+                "title": "Agricultural Daily Wage Rates (1998-99 to 2013-14)",
+                "source": "Government of India — Wage Rates in Rural India",
+                "rows": counts.get("agri_wage_rates", 0),
+                "description": "Men, women, and children daily wages across 11 farm operations including ploughing, sowing, harvesting, and well digging.",
+            },
+            {
+                "id": "workforce_participation",
+                "title": "Workforce Participation Rate (1978 to 2012)",
+                "source": "NSSO / Ministry of Statistics (per 1,000 persons)",
+                "rows": counts.get("workforce_participation", 0),
+                "description": "Long-term rural vs urban and male vs female worker participation across Usual, Principal, and Subsidiary status.",
+            },
+            {
+                "id": "state_artisan_wages",
+                "title": "State-wise Artisan Wages — Blacksmith (2013-2014)",
+                "source": "Labour Bureau Monthly Wage Survey (18 States incl. Tamil Nadu)",
+                "rows": counts.get("state_artisan_wages", 0),
+                "description": "Monthly daily wage trends across Indian states used to benchmark Tamil Nadu skilled worker compensation.",
+            },
+        ],
+    })
+
+
+async def get_agri_wages(request):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM agri_wage_rates ORDER BY financial_year ASC")
+        rows = cursor.fetchall()
+
+    # Build task-wise breakdown for the latest year
+    latest = rows[-1] if rows else {}
+    task_pairs = [
+        ("Ploughing", "men_ploughing", "women_ploughing"),
+        ("Sowing", "men_sowing", "women_sowing"),
+        ("Weeding", "men_weeding", "women_weeding"),
+        ("Transplanting", "men_transplanting", "women_transplanting"),
+        ("Harvesting", "men_harvesting", "women_harvesting"),
+        ("Winnowing", "men_winnowing", "women_winnowing"),
+        ("Threshing", "men_threshing", "women_threshing"),
+        ("Picking", "men_picking", "women_picking"),
+        ("Herdsman", "men_herdsman", "women_herdsman"),
+        ("Well Digging", "men_well_digging", "women_well_digging"),
+        ("Cane Crushing", "men_cane_crushing", "women_cane_crushing"),
+    ]
+    latest_tasks = [
+        {
+            "task": label,
+            "men": latest.get(m_col) or 0,
+            "women": latest.get(w_col) or 0,
+        }
+        for label, m_col, w_col in task_pairs
+    ] if latest else []
+
+    first = rows[0] if rows else {}
+    growth_men_pct = 0.0
+    if first and latest and first.get("men_avg_wage") and latest.get("men_avg_wage"):
+        growth_men_pct = round(
+            ((latest["men_avg_wage"] - first["men_avg_wage"]) / first["men_avg_wage"]) * 100.0, 1
+        )
+    growth_women_pct = 0.0
+    if first and latest and first.get("women_avg_wage") and latest.get("women_avg_wage"):
+        growth_women_pct = round(
+            ((latest["women_avg_wage"] - first["women_avg_wage"]) / first["women_avg_wage"]) * 100.0, 1
+        )
+
+    return JSONResponse({
+        "rows": rows,
+        "latest_year": latest.get("financial_year") if latest else None,
+        "latest_tasks": latest_tasks,
+        "summary": {
+            "years_covered": len(rows),
+            "men_growth_pct": growth_men_pct,
+            "women_growth_pct": growth_women_pct,
+            "latest_men_avg": latest.get("men_avg_wage") if latest else 0,
+            "latest_women_avg": latest.get("women_avg_wage") if latest else 0,
+            "latest_children_avg": latest.get("children_avg_wage") if latest else 0,
+            "latest_gender_gap_pct": latest.get("gender_gap_pct") if latest else 0,
+        },
+    })
+
+
+async def get_workforce_data(request):
+    wtype = request.query_params.get("type", "").strip()
+    area = request.query_params.get("area", "").strip()
+    gender = request.query_params.get("gender", "").strip()
+
+    query = "SELECT * FROM workforce_participation WHERE 1=1"
+    params = []
+    if wtype:
+        query += " AND type = ?"
+        params.append(wtype)
+    if area:
+        query += " AND area = ?"
+        params.append(area)
+    if gender:
+        query += " AND gender = ?"
+        params.append(gender)
+    query += " ORDER BY id ASC"
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, tuple(params))
+        rows = cursor.fetchall()
+
+        cursor.execute("SELECT DISTINCT type FROM workforce_participation ORDER BY id ASC")
+        types = [r["type"] for r in cursor.fetchall()]
+
+    # Build time-series chart rows across survey years
+    year_cols = [
+        ("1978", "y1978"), ("1983", "y1983"), ("1988", "y1988"), ("1994", "y1994"),
+        ("2000", "y2000"), ("2005", "y2005"), ("2010", "y2010"), ("2012", "y2012"),
+    ]
+    series = []
+    for label, col in year_cols:
+        point = {"year": label}
+        for r in rows[:6]:
+            short_type = "Principal" if "Principal" in r["type"] else ("Subsidiary" if "Subsidiary" in r["type"] else "Usual")
+            key = f"{short_type} - {r['area']} ({r['gender']})"
+            point[key] = r.get(col)
+        series.append(point)
+
+    return JSONResponse({
+        "rows": rows,
+        "types": types,
+        "areas": ["All", "Rural", "Urban"],
+        "genders": ["Total", "Male", "Female"],
+        "series": series,
+    })
+
+
+async def get_state_wages(request):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM state_artisan_wages ORDER BY latest_wage DESC")
+        rows = cursor.fetchall()
+
+    month_cols = [
+        ("Feb 13", "m_2013_02"), ("Mar 13", "m_2013_03"), ("Apr 13", "m_2013_04"),
+        ("May 13", "m_2013_05"), ("Jun 13", "m_2013_06"), ("Jul 13", "m_2013_07"),
+        ("Aug 13", "m_2013_08"), ("Sep 13", "m_2013_09"), ("Oct 13", "m_2013_10"),
+        ("Nov 13", "m_2013_11"), ("Dec 13", "m_2013_12"), ("Jan 14", "m_2014_01"),
+        ("Feb 14", "m_2014_02"),
+    ]
+
+    tn_row = next((r for r in rows if r["state"].lower() == "tamil nadu"), None)
+    tn_rank = None
+    for idx, r in enumerate(rows):
+        if r["state"].lower() == "tamil nadu":
+            tn_rank = idx + 1
+            break
+
+    monthly_trend = []
+    for label, col in month_cols:
+        vals = [r[col] for r in rows if r.get(col) is not None]
+        nat_avg = round(sum(vals) / len(vals), 2) if vals else None
+        monthly_trend.append({
+            "month": label,
+            "tamil_nadu": tn_row.get(col) if tn_row else None,
+            "national_avg": nat_avg,
+        })
+
+    valid_latest = [r["latest_wage"] for r in rows if r.get("latest_wage") is not None]
+    national_latest_avg = round(sum(valid_latest) / len(valid_latest), 2) if valid_latest else 0.0
+
+    return JSONResponse({
+        "rows": rows,
+        "monthly_trend": monthly_trend,
+        "tamil_nadu": {
+            "rank": tn_rank,
+            "total_states": len(rows),
+            "first_wage": tn_row.get("first_wage") if tn_row else 0,
+            "latest_wage": tn_row.get("latest_wage") if tn_row else 0,
+            "growth_pct": tn_row.get("growth_pct") if tn_row else 0,
+            "national_latest_avg": national_latest_avg,
+        },
+    })
+
+
+async def get_db_tables(request):
+    selected = request.query_params.get("table", "").strip()
+    limit_raw = request.query_params.get("limit", "50")
+    try:
+        limit = max(1, min(200, int(limit_raw)))
+    except ValueError:
+        limit = 50
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        tables_info = []
+        for tbl in ALLOWED_DB_TABLES:
+            try:
+                cursor.execute(f"SELECT COUNT(*) as cnt FROM {tbl}")
+                cnt = cursor.fetchone()["cnt"]
+                cursor.execute(f"PRAGMA table_info({tbl})")
+                cols = [
+                    {"name": c["name"], "type": c["type"] or "TEXT", "pk": bool(c["pk"])}
+                    for c in cursor.fetchall()
+                ]
+                tables_info.append({
+                    "name": tbl,
+                    "row_count": cnt,
+                    "columns": cols,
+                })
+            except Exception:
+                continue
+
+        active_table = selected if selected in ALLOWED_DB_TABLES else (tables_info[0]["name"] if tables_info else None)
+        sample_rows = []
+        if active_table:
+            cursor.execute(f"SELECT * FROM {active_table} LIMIT ?", (limit,))
+            sample_rows = cursor.fetchall()
+
+    return JSONResponse({
+        "database_file": "backend/heatshield.db",
+        "engine": "SQLite 3 (Standard Library)",
+        "tables": tables_info,
+        "active_table": active_table,
+        "rows": sample_rows,
+    })
+
+
+async def export_db_table_csv(request):
+    import csv as _csv
+    import io as _io
+    from starlette.responses import Response
+
+    tbl = request.path_params.get("table_name", "").strip()
+    if tbl not in ALLOWED_DB_TABLES:
+        return JSONResponse({"error": "Invalid table name"}, status_code=400)
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM {tbl}")
+        rows = cursor.fetchall()
+        cols = [d[0] for d in cursor.description] if cursor.description else []
+
+    buf = _io.StringIO()
+    writer = _csv.DictWriter(buf, fieldnames=cols)
+    if cols:
+        writer.writeheader()
+        for r in rows:
+            writer.writerow(r)
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{tbl}.csv"'},
+    )
+
+
+# ==========================================
 # Application Init & Startup
 # ==========================================
 async def app_root(request):
@@ -861,6 +1147,13 @@ routes = [
     # Admin
     Route("/api/admin/stats", get_admin_stats, methods=["GET"]),
     Route("/api/admin/map-data", get_map_data, methods=["GET"]),
+    # Real Datasets & Live SQLite Database Explorer
+    Route("/api/datasets/summary", get_datasets_summary, methods=["GET"]),
+    Route("/api/datasets/agri-wages", get_agri_wages, methods=["GET"]),
+    Route("/api/datasets/workforce", get_workforce_data, methods=["GET"]),
+    Route("/api/datasets/state-wages", get_state_wages, methods=["GET"]),
+    Route("/api/datasets/db-tables", get_db_tables, methods=["GET"]),
+    Route("/api/datasets/export/{table_name}", export_db_table_csv, methods=["GET"]),
 ]
 
 # Mount static assets if production build exists
@@ -883,6 +1176,7 @@ middleware = [
 # Initialize and seed on startup
 init_db()
 seed()
+load_all_datasets()
 
 app = Starlette(debug=True, routes=routes, middleware=middleware)
 
